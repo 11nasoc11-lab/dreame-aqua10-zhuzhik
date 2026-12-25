@@ -1,0 +1,4 @@
+<resources>
+    <item type="id" name="dreame_username"/>
+    <item type="id" name="dreame_password"/>
+</resources>
