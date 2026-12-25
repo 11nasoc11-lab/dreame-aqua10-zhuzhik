@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(dir=HERE) as tmp:
         (stage/'audio'/(key+'.ogg')).write_bytes(clip)
     dump(stage/'lines.json', lines)
     dump(stage/'approved.json', spec)
+    shutil.copyfile(HERE.parent/'LICENSE', stage/'LICENSE.txt')
     shutil.copyfile(HERE/'NOTICE.txt', stage/'NOTICE.txt')
     if args.profile:
         if not args.pack:

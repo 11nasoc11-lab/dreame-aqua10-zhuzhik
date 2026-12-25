@@ -87,6 +87,7 @@ def build(args):
         (target/'audio').mkdir(parents=True)
         for name in ('__init__.py','manifest.json','engine.py'):
             shutil.copyfile(MODULE/name, target/name)
+        shutil.copyfile(ROOT/'LICENSE', target/'LICENSE')
         (target/'base.tar.gz').write_bytes(base)
         hashes = {}
         for key in lines:

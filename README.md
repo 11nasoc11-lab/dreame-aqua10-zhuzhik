@@ -7,7 +7,7 @@
 **Dreame Aqua10 Ultra Roller Complete · RLH71DE-1 · `dreame.vacuum.r9547h` · firmware `4.3.9_3955`**  
 Unofficial Russian voice pack toolkit, event catalog, Home Assistant rotation and Android companion. Bring your own compatible RU archive and audio. No firmware flashing.
 
-[Попробовать без робота](#попробовать-без-робота) · [Все реплики](docs/phrases.md) · [Сборка](docs/voice.md) · [Установка и возврат RU](docs/home-assistant.md) · [Android](docs/android.md) · [История](docs/history.md)
+[Попробовать без робота](#попробовать-без-робота) · [Все реплики](docs/phrases.md) · [Сборка](docs/voice.md) · [Установка и возврат RU](docs/home-assistant.md) · [Android](docs/android.md) · [История](docs/history.md) · [Лицензия MIT](LICENSE)
 
 ## Как это звучит
 
@@ -90,3 +90,9 @@ flowchart TD
 - [Как предложить правку или проверить другую модель](CONTRIBUTING.md).
 
 Независимый любительский проект. Dreame не участвовала в разработке. Для интеграции использован [Dreame Vacuum от Tasshack](https://github.com/Tasshack/dreame-vacuum).
+
+## Лицензия
+
+Код, документация и оригинальные тексты реплик Жужика доступны по [лицензии MIT](LICENSE). Можно использовать проект дома и в коммерческих продуктах, менять его под себя, публиковать свои версии и продавать их. В копиях проекта или его существенных частей сохраняйте уведомление об авторских правах и текст лицензии. Проект предоставляется без гарантий.
+
+У сторонних компонентов свои условия. Например, [Google Gson](android/NOTICE.txt) распространяется по Apache License 2.0. Лицензия Жужика не даёт прав на заводские пакеты Dreame, сторонние голоса, игровые фрагменты и другие чужие записи.

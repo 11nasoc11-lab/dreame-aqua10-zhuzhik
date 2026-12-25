@@ -5,7 +5,9 @@ apk=out/'Zhuzhik.apk'
 with zipfile.ZipFile(apk) as z:
     assert z.testzip() is None
     files=[f for f in Path("assets").rglob("*") if f.is_file()]
-    assert len(files) in (110,111,112) and {f.as_posix() for f in files}=={f for f in z.namelist() if f.startswith('assets/')}
+    assert z.read('assets/LICENSE.txt') == Path('../LICENSE').read_bytes()
+    assert z.read('assets/NOTICE.txt') == Path('NOTICE.txt').read_bytes()
+    assert len(files) in (111,112,113) and {f.as_posix() for f in files}=={f for f in z.namelist() if f.startswith('assets/')}
     for f in files:
         assert z.read(f.as_posix())==f.read_bytes()
         if f.suffix=='.ogg':

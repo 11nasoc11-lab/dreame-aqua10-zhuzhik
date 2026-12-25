@@ -22,7 +22,7 @@ python3 prepare.py --audio ../local/audio
 bash build.sh
 ```
 
-Подставьте путь к SDK и реальному JAR. Строку `export GSON` можно пропустить, если есть подходящий файл в стандартном кеше Gradle. [Gson](https://github.com/google/gson) нужен при сборке, [уведомление и лицензия](../android/NOTICE.txt) включаются в APK.
+Подставьте путь к SDK и реальному JAR. Строку `export GSON` можно пропустить, если есть подходящий файл в стандартном кеше Gradle. [Gson](https://github.com/google/gson) нужен при сборке. В APK автоматически включаются [лицензия MIT проекта](../LICENSE) в `assets/LICENSE.txt` и [уведомление с лицензией Gson](../android/NOTICE.txt) в `assets/NOTICE.txt`.
 
 Выходные файлы — `android/build/out/Zhuzhik.apk` и `SHA256.txt`. Скрипт проверяет подпись, выравнивание и комплектность. При первой сборке создаётся персональный ключ в `android/private`. Сохраните его и пароль отдельно для своих обновлений. Не публикуйте папки `private`, `assets` и `build`. При повторной подготовке переместите старую `android/assets` в закрытую папку вне репозитория.
 

@@ -31,7 +31,7 @@ python3 tools/serve.py --host 192.168.1.20 --entity vacuum.zhuzhik
 
 ## Автосмена
 
-Для постоянной работы используйте один экземпляр компонента и один робот. Скопируйте **всю** папку `dist/custom_components/zhuzhik_rotation` в `custom_components` внутри конфигурации HA. В результате рядом с `configuration.yaml` должна быть папка `custom_components/zhuzhik_rotation` с файлами `manifest.json`, `__init__.py`, `engine.py`, `base.tar.gz`, `approved.json`, `lines.json` и подкаталогом `audio`. В папке исходников репозитория персональных данных сборки ещё нет.
+Для постоянной работы используйте один экземпляр компонента и один робот. Скопируйте **всю** папку `dist/custom_components/zhuzhik_rotation` в `custom_components` внутри конфигурации HA. В результате рядом с `configuration.yaml` должна быть папка `custom_components/zhuzhik_rotation` с файлами `LICENSE`, `manifest.json`, `__init__.py`, `engine.py`, `base.tar.gz`, `approved.json`, `lines.json` и подкаталогом `audio`. В папке исходников репозитория персональных данных сборки ещё нет.
 
 Проверьте сущности. При префиксе `zhuzhik` модуль ожидает следующие имена.
 
