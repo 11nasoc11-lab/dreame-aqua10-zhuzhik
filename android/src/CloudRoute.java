@@ -30,11 +30,12 @@ final class CloudRoute implements Dreame.Connect {
         }catch(RuntimeException ignored){return false;}
     }
     private void update(String text,boolean home){
+        if("probe".equals(action)||"update".equals(action))return;
         if(!text.equals(prefs.getString("net",""))||prefs.getBoolean("localReady",false)!=home)
             prefs.edit().putString("net",text).putBoolean("localReady",home).apply();
     }
     private void show(){
-        String name=system?(vpn?"Android через VPN":"Сеть Android"):"Wi-Fi напрямую";
+        String name=system?"Сеть Android":"Wi-Fi напрямую";
         update(name+(readOnly?" · Только просмотр":" · Wi-Fi виден"),!readOnly);
     }
     void select(boolean pairing)throws Exception{
@@ -108,5 +109,11 @@ final class CloudRoute implements Dreame.Connect {
     void requireHome()throws Dreame.Problem{
         if(readOnly||wifi==null||local==null||key.isEmpty()||!key.equals(prefs.getString("home","")))
             throw new Dreame.Problem("Для передачи нужен подтверждённый домашний Wi-Fi.");
+        NetworkCapabilities caps=cm.getNetworkCapabilities(wifi);
+        LinkProperties lp=cm.getLinkProperties(wifi);
+        if(lp!=null && has(caps,NetworkCapabilities.TRANSPORT_WIFI) && !has(caps,NetworkCapabilities.TRANSPORT_VPN))
+            for(LinkAddress la:lp.getLinkAddresses())if(la.getPrefixLength()==24 && local.equals(la.getAddress()))return;
+        update("Домашний Wi-Fi изменился",false);
+        throw new Dreame.Problem("Wi-Fi изменился. Проверьте домашнюю сеть и доступ к ней в VPN.");
     }
 }

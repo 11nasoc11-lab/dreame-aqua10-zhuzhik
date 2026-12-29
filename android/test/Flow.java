@@ -51,6 +51,34 @@ class Flow {
         Robot skipped=new Robot(response("JP01",53,false));
         ok(d.tick(skipped,s,false,-1,true,13,620000)==SETTLE);
         ok(d.tick(skipped,s,false,-1,true,13,661000)==UPDATE);
+        Rotation trip=new Rotation(new Random(5));
+        JsonObject st=new JsonObject();st.addProperty("pack","JP01");st.addProperty("counter",46);
+        ok(!Rotation.observe(after,st,1000));
+        ok(trip.tick(after,st,false,-1,true,13,300)==IDLE);
+        Robot lifted=edit(edit(edit(new Robot(response("JP01",46,false)),0,"2"),3,"2"),6,"0");
+        ok(Rotation.observe(lifted,st.deepCopy(),500));
+        for(int[] kv:new int[][]{{0,3},{1,1},{3,3},{6,1},{12,1},{30,2},{147,1}}){
+            int old=lifted.n(kv[0]);
+            ok(!Rotation.observe(edit(lifted,kv[0],""+kv[1]),st.deepCopy(),500));
+            edit(lifted,kv[0],""+old);
+        }
+        Robot returning=edit(edit(new Robot(response("JP01",46,false)),3,"5"),6,"3");
+        ok(Rotation.observe(returning,st,1000));
+        st=JsonParser.parseString(st.toString()).getAsJsonObject();
+        ok(trip.tick(returning,st,false,-1,true,13,1000)==WAIT);
+        ok(trip.tick(edit(new Robot(response("JP01",46,false)),30,"2"),st,false,-1,true,13,1050)==WAIT);
+        ok(trip.tick(after,st,false,-1,true,13,1100)==SETTLE);
+        trip.lost();
+        ok(trip.tick(after,st,false,-1,true,13,50000)==SETTLE);
+        ok(trip.tick(after,st,false,-1,true,13,89999)==SETTLE);
+        ok(trip.tick(after,st,false,-1,true,13,90000)==UPDATE);
+        JsonObject newer=new JsonObject();newer.addProperty("counter",46);newer.addProperty("pack","JP02");
+        Rotation.stamp(after,st,newer,91000);
+        Robot late=new Robot(response("JP02",47,false));
+        ok(Rotation.observe(late,newer,92000));
+        ok(trip.tick(late,newer,false,-1,true,13,92000)==IDLE);
+        ok(Rotation.observe(new Robot(response("JP02",47,true)),newer,93000));
+        System.out.println("Return at unchanged 46, restart, Wi-Fi lost, delayed count, no duplicate passed");
         System.out.println("State checks passed: off-base, dock, battery, OTA, dry/wash, errors, pause, recovery, grumble, lost acknowledgement, foreign, missed jobs");
     }
     static int calls=0;
@@ -117,15 +145,28 @@ class Flow {
     static void serve()throws Exception{
         File file=new File("build/0.tar.gz");
         try(Share local=new Share(InetAddress.getByName("127.0.0.1"),file)){
+            ok(local.stage().equals("Нет входящего соединения"));
             URL url=new URL(local.url);
             HttpURLConnection bad=(HttpURLConnection)new URL(url,"/bad").openConnection(Proxy.NO_PROXY);
             ok(bad.getResponseCode()==404);
             HttpURLConnection head=(HttpURLConnection)url.openConnection(Proxy.NO_PROXY);
             head.setRequestMethod("HEAD");ok(head.getResponseCode()==200&&head.getContentLength()==file.length()&&!local.sent);
+            ok(local.head&&!local.get&&local.stage().contains("размер"));
             HttpURLConnection get=(HttpURLConnection)url.openConnection(Proxy.NO_PROXY);
             ok(Arrays.equals(read(get.getInputStream(),12500000),read(new FileInputStream(file),12500000)));
-            ok(local.sent);System.out.println("Local loopback download matches, HEAD, 404 passed");
+            ok(local.sent && local.bytes==file.length());System.out.println("Local loopback download matches, HEAD, 404 passed");
         }
     }
-    public static void main(String[] args)throws Exception{logic();protocol();serve();}
+    static void linkTest()throws Exception{
+        URL url;
+        try(Share s=new Share(InetAddress.getByName("127.0.0.1"),null)){
+            url=new URL(s.url);
+            String text=new String(read(url.openConnection(Proxy.NO_PROXY).getInputStream(),256),"UTF-8");
+            ok(text.contains("Жужик") && s.sent && s.bytes==0);
+        }
+        try{url.openConnection(Proxy.NO_PROXY).getInputStream();throw new AssertionError();}
+        catch(IOException expected){}
+        System.out.println("Local probe only returned test text and closed.");
+    }
+    public static void main(String[] args)throws Exception{logic();protocol();serve();linkTest();}
 }

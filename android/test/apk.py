@@ -7,7 +7,13 @@ with zipfile.ZipFile(apk) as z:
     files=[f for f in Path("assets").rglob("*") if f.is_file()]
     assert z.read('assets/LICENSE.txt') == Path('../LICENSE').read_bytes()
     assert z.read('assets/NOTICE.txt') == Path('NOTICE.txt').read_bytes()
-    assert len(files) in (111,112,113) and {f.as_posix() for f in files}=={f for f in z.namelist() if f.startswith('assets/')}
+    assert len(files) in (112,113,114) and {f.as_posix() for f in files}=={f for f in z.namelist() if f.startswith('assets/')}
+    sections=json.loads(z.read('assets/sections.json'))
+    events=[k for group in sections.values() for k in group]
+    assert len(events)==24 and set(events)==set(json.loads(z.read('assets/approved.json'))['pools'])
+    assert not any(n.startswith('res/raw/local_') for n in z.namelist())
+    for name in ['res/drawable/icon.xml','res/drawable-v33/icon.xml']:
+        assert name in z.namelist()
     for f in files:
         assert z.read(f.as_posix())==f.read_bytes()
         if f.suffix=='.ogg':

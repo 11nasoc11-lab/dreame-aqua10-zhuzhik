@@ -48,7 +48,7 @@ final class Robot {
         return state+"  ·  "+battery+"%  ·  "+pack+"  ·  Уборок "+count;
     }
     String diagnostic(){
-        StringBuilder b=new StringBuilder("Жужик Android 1.2 · ");
+        StringBuilder b=new StringBuilder("Жужик Android 1.3.5 · ");
         for(int id:new int[]{0,1,2,3,6,12,30,132,147})b.append(id).append("=").append(n(id)).append(" ");
         return b+"· "+(phone(pack)||laptop(pack)?pack:"другой пакет")+(props.has("393")?" · тишина "+quiet():"");
     }

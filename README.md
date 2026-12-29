@@ -9,6 +9,14 @@ Unofficial Russian voice pack toolkit, event catalog, Home Assistant rotation an
 
 [Попробовать без робота](#попробовать-без-робота) · [Все реплики](docs/phrases.md) · [Сборка](docs/voice.md) · [Установка и возврат RU](docs/home-assistant.md) · [Android](docs/android.md) · [История](docs/history.md) · [Лицензия MIT](LICENSE)
 
+## Android Community 1.3.5
+
+![Значок Жужика на тёмном фоне и в системной теме](docs/images/launcher.png)
+
+На главном экране Жужик моргает и подозрительно косится по сторонам. В «Репликах» можно открыть нужное действие или поискать фразу по словам и номеру. [Как собрать плеер и подключить свои записи](docs/android.md).
+
+В сетевой сборке телефон учитывает замеченный выезд и возврат на базу, даже если счётчик уборок остался прежним. Короткий выезд между проверками можно пропустить. [Как проверить возврат и связь по Wi-Fi](docs/android.md#проверка-возврата-на-базу).
+
 ## Как это звучит
 
 | Когда | Что говорит Жужик |
@@ -83,7 +91,7 @@ flowchart TD
 
 ## Как изучать проект
 
-- [История разработки](docs/history.md) — от 17 MP3 до четырёх туров редактуры, проверки коридора и Android 1.2.
+- [История разработки](docs/history.md) — от 17 MP3 до четырёх туров редактуры, проверки коридора и Android Community 1.3.5.
 - [Карта событий](catalog/events.csv) и [каталог вариантов](catalog/rotation.json) — исходные данные для правок.
 - [Сборщик](tools/zhuzhik.py), [общая логика](custom_components/zhuzhik_rotation/engine.py) и [компонент HA](custom_components/zhuzhik_rotation/__init__.py).
 - [Android-клиент](android/src) и [тесты](tests).

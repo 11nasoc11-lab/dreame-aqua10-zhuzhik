@@ -1,6 +1,8 @@
 """Stage only known build files. Default is an offline player."""
 import argparse
+import io
 import json
+import tarfile
 import shutil
 import sys
 import tempfile
@@ -36,6 +38,18 @@ with tempfile.TemporaryDirectory(dir=HERE) as tmp:
         base = (m/'base.tar.gz').read_bytes()
         if e.digest(base) != spec['base_sha256']:
             parser.error('Base checksum mismatch')
+        # Voice.assemble reads one 512-byte header per file, with no PAX or GNU extensions.
+        with tarfile.open(fileobj=io.BytesIO(base), mode='r:gz') as archive:
+            count = 0
+            offset = 0
+            for member in archive:
+                count += 1
+                if (count > 622 or not member.isfile() or not 0 <= member.size <= 4000000
+                        or member.offset_data != offset + 512 or member.pax_headers):
+                    parser.error('Unsupported base archive. Rebuild dist with tools/zhuzhik.py build (USTAR).')
+                offset = member.offset_data + ((member.size + 511) // 512) * 512
+            if count != 622:
+                parser.error('Expected 622 files in the base archive')
         (stage/'base.tar.gz').write_bytes(base)
     for key in lines:
         clip = (folder/(key+'.ogg')).read_bytes()
@@ -45,6 +59,17 @@ with tempfile.TemporaryDirectory(dir=HERE) as tmp:
             parser.error('Clip checksum mismatch')
         spec['clip_sha256'][key] = digest
         (stage/'audio'/(key+'.ogg')).write_bytes(clip)
+    sections = {
+        'Уборка': ['7', '12'],
+        'На станции': ['106', '107', '110'],
+        'Нужна помощь': ['40', '41'],
+        'Комнаты': [str(n) for n in range(492, 508)],
+        'Ворчание': ['45'],
+    }
+    slots = [slot for group in sections.values() for slot in group]
+    if len(slots) != len(pools) or set(slots) != set(map(str, pools)):
+        parser.error('Each catalog event must belong to exactly one section')
+    dump(stage/'sections.json', sections)
     dump(stage/'lines.json', lines)
     dump(stage/'approved.json', spec)
     shutil.copyfile(HERE.parent/'LICENSE', stage/'LICENSE.txt')

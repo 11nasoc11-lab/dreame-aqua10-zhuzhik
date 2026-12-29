@@ -25,6 +25,15 @@ public class Control extends Service {
     private final BlockingQueue<String> commands=new LinkedBlockingQueue<>(1);
     private final Rotation plan=new Rotation(new SecureRandom());
 
+    static volatile boolean visible;
+    private static volatile Control live;
+    static void showApp(boolean value){
+        visible=value;
+        Control service=live;
+        if(value && service!=null && !busy && !writing && service.auto() && !service.cancel)
+            service.commands.offer("resume");
+    }
+    private int cadence(int normal){return visible ? Math.min(7,normal) : normal;}
     private boolean matched;
     private ConnectivityManager.NetworkCallback listener;
     private volatile int failures;
@@ -67,6 +76,7 @@ public class Control extends Service {
         route.select(!matched);
         Robot r=speech?client.beforeSpeech():client.snapshot();
         prefs.edit().putString("diag",r.diagnostic()).putString("robot",r.description()).putString("pack",r.pack).putLong("checked",System.currentTimeMillis()).apply();
+        if(!r.ready())plan.dock=-1;
         if(!r.complete())throw new Problem("Часть датчиков недоступна. Обновление заблокировано. Скопируйте диагностику.");
         if(!phone(r.pack)&&!laptop(r.pack)){
             if(auto())notices.warn(Alerts.Kind.MISMATCH,"На роботе другая озвучка. Проверьте выбранный пакет.");
@@ -74,8 +84,22 @@ public class Control extends Service {
         }
         JsonObject pending=record("waiting");
         if(pending!=null&&str(pending,"pack").equals(r.pack)){
-            if(!prefs.edit().putString(device+"state",pending.toString()).remove(device+"waiting").putString("last",r.pack+" · "+new java.text.SimpleDateFormat("dd.MM в HH:mm",Locale.US).format(new Date())).commit())throw new IOException();
-            pending(false);notices.clear();
+            String summary=r.pack+"   ·   "+new java.text.SimpleDateFormat("dd.MM   HH:mm",Locale.US).format(new Date())+"   ·   "+r.count+" уб.";
+            String[] history=(summary+"\n"+prefs.getString(device+"log","")).split("\n");
+            String log=android.text.TextUtils.join("\n",Arrays.copyOf(history,Math.min(8,history.length)));
+            if(!prefs.edit().putString(device+"log",log).putString(device+"state",pending.toString()).remove(device+"waiting").putString("last",r.pack+" · "+new java.text.SimpleDateFormat("dd.MM в HH:mm",Locale.US).format(new Date())).commit())throw new IOException();
+            pending(false);notices.clear();prefs.edit().remove("cycle").apply();
+        }
+        if(!device.equals(prefs.getString("linkedDevice","")))prefs.edit().putString("linkedDevice",device).apply();
+        if(auto() && matched && !route.readOnly && !cancel && !writing && record("waiting")==null){
+            JsonObject confirmed=record("state");
+            if(Rotation.observe(r,confirmed,now())){
+                if(!prefs.edit().putString(device+"state",confirmed.toString()).commit())throw new IOException();
+            }
+            if(Rotation.linked(r,confirmed)){
+                String info="Последний пакет · уборок "+num(confirmed,"counter")+" · "+(Rotation.observed(confirmed)?"выезд замечен":"ожидание выезда");
+                if(!info.equals(prefs.getString("cycle","")))prefs.edit().putString("cycle",info).apply();
+            }
         }
         return r;
     }
@@ -97,18 +121,23 @@ public class Control extends Service {
             lock.acquire(150000);
             say("Собираю новый пакет. Оставьте телефон в сети.");
             JsonObject next=voice.next(prev,before.pack,before.count);
-            voice.assemble(next,temp);String nextID=str(next,"pack");
+            voice.assemble(next,temp);
+            String nextID=str(next,"pack");
             MessageDigest md=MessageDigest.getInstance("MD5");
             try(InputStream f=new FileInputStream(temp)){byte[] b=new byte[32768];int n;while((n=f.read(b))!=-1)md.update(b,0,n);}
             String digest=hex(md.digest());
             Robot now=check();
             if(cancel||!now.ready()||!now.pack.equals(before.pack)||now.count!=before.count)throw new Problem("Состояние изменилось. Передача отменена.");
             route.requireHome();
-            try(Share share=new Share(route.local,temp)){
+            try(Share share=LocalLink.open(route,temp)){
+                route.requireHome();
+                Rotation.stamp(now,prev,next,now());
                 next.addProperty("sentAt",now());
                 if(!prefs.edit().putString(device+"waiting",next.toString()).commit())throw new IOException();
                 say("Передаю "+nextID+". Не начинайте уборку.");
-                try{client.install(nextID,share.url,digest,temp.length());}
+                boolean accepted=false;
+                try{
+                try{client.install(nextID,share.url,digest,temp.length());accepted=true;}
                 catch(IOException ex){if(ex instanceof Problem)throw ex;/* Lost reply: keep serving, never submit twice. */}
                 long deadline=SystemClock.elapsedRealtime()+85000;
                 while(SystemClock.elapsedRealtime()<deadline){
@@ -121,7 +150,13 @@ public class Control extends Service {
                     }
                     if(!after.pack.equals(before.pack))throw new Problem("Изменился голосовой пакет. Проверьте состояние.");
                 }
-                throw new Problem(share.sent?"Файл передан. Нет подтверждения, нажмите «Проверить связь».":"Жужик не скачал файл. В VPN разрешите локальную сеть или исключите приложение «Жужик». Проверьте, что телефон и робот в одной сети.");
+                throw new Problem(share.sent?"Файл передан. Нет подтверждения, нажмите «Проверить связь».":
+                    share.stage()+". Проверьте домашнюю сеть в настройках Жужика.");
+                }finally{
+                    String report=stamp()+" · "+before.pack+" → "+nextID+" · "+
+                        (accepted?"команда принята":"нет подтверждения команды")+" · "+share.summary();
+                    prefs.edit().putString("delivery",report).apply();
+                }
             }
         }finally{temp.delete();if(lock.isHeld())lock.release();writing=false;}
     }
@@ -173,13 +208,13 @@ public class Control extends Service {
             String expected=prefs.getString("consent","");
             if(!r.pack.equals(expected)&&(oldPending==null||pending!=null))throw new Problem("Пакет уже изменился. Проверьте состояние ещё раз.");
             if(pending!=null&&pending.has("sentAt")&&Math.abs(now()-pending.get("sentAt").getAsLong())<150000)
-                throw new Problem("Идёт проверка прошлой передачи. Подождите пару минут.");
+                {say("Идёт проверка прошлой передачи. Подождите пару минут.");return;}
             if(oldPending!=null&&pending==null){
                 say("Предыдущая передача подтверждена. Пакет "+r.pack+" активен.");
             }else if(!enableNow||laptop(r.pack)||prev==null||!r.pack.equals(str(prev,"pack"))||pending!=null){
                 if(!r.ready())throw new Problem("Дождитесь базы, окончания обслуживания и заряда от 20%.");
                 if(laptop(r.pack))prev=r.pack.equals("JZ63")?voice.initial:null;
-                else if(!r.pack.equals(str(prev,"pack")))prev=null;
+                else if(prev==null||!r.pack.equals(str(prev,"pack")))prev=null;
                 say("Проверяю готовность базы…");rest(8);
                 upload(r,prev);
             }else say("Автосмена включена. Уборку запускайте как обычно.");
@@ -187,7 +222,7 @@ public class Control extends Service {
                 enable(true);
                 notices.clear();
             }
-        }else say(laptop(r.pack)?"Связь есть. Перед первой сменой закройте MacBook.":pending!=null?
+        }else say(laptop(r.pack)?"Связь есть. Отключите другие способы автосмены.":pending!=null?
             "Прошлая передача не подтверждена. Можно повторить вручную.":"Связь есть. Жужик использует "+r.pack+".");
     }
     private int pollRobot()throws Exception{
@@ -202,7 +237,7 @@ public class Control extends Service {
         int hour=Calendar.getInstance(TimeZone.getTimeZone("Europe/Moscow")).get(Calendar.HOUR_OF_DAY);
         Rotation.Step step=plan.tick(r,prev,record("waiting")!=null,prefs.getInt(device+"said",-1),
             prefs.getBoolean("grumble",false),hour,SystemClock.elapsedRealtime());
-        pending(step==Rotation.Step.PENDING||step==Rotation.Step.WAIT||step==Rotation.Step.SETTLE||step==Rotation.Step.UPDATE);
+        pending((prev!=null&&Rotation.observed(prev))||step==Rotation.Step.PENDING||step==Rotation.Step.WAIT||step==Rotation.Step.SETTLE||step==Rotation.Step.UPDATE);
         switch(step){
             case FOREIGN:case ROLLBACK:case NO_HISTORY:
                 enable(false);say("Пакет или счётчик сменился. Автосмена выключена. Проверьте связь.");
@@ -213,19 +248,28 @@ public class Control extends Service {
                     notices.warn(Alerts.Kind.UPLOAD,"Пакет не подтверждён. Проверьте связь и при необходимости повторите смену вручную.");
                 say("Проверяю прошлую передачу. Если пакет остался прежним, нажмите «Сменить сейчас».");return 180;
             case SETTLE:
-                say("Жужик на базе. Повторно проверю готовность через 40 секунд.");return 40;
+                long seconds=Math.max(1,(plan.dock+40000-SystemClock.elapsedRealtime()+999)/1000);
+                say("Проверю готовность базы через "+seconds+" с.");return (int)seconds;
             case WAIT:
-                say("Жду возвращения на базу, зарядки и окончания обслуживания.");return 70;
+                if(r.cleaning())say("Уборка идёт. Обновлю голос после возвращения.");
+                else if(r.n(3)==5||r.n(6)==3)say("Вижу возврат на базу. Новый набор подготовлю после парковки.");
+                else if(r.n(1)!=0)say("Смена ждёт устранения ошибки робота.");
+                else if(r.n(30)==2)say("Идёт сушка. Обновлю голос после неё.");
+                else if(r.n(30)!=0)say("Жду окончания обслуживания на базе.");
+                else if(r.n(147)!=0)say("Жду освобождения пылесборника и базы.");
+                else if(r.battery<20)say("Жду заряда от 20 %.");
+                else say("Жду окончания задания и зарядки на базе.");
+                return cadence(r.n(3)==5?15:r.n(30)==2?120:35);
             case UPDATE:
-                upload(r,prev);plan.lost();return 100;
+                upload(r,prev);plan.lost();return cadence(45);
             case SPEAK:
                 if(!cancel&&auto()&&prefs.getBoolean("grumble",false)&&prefs.edit().putInt(device+"said",r.count).commit()){
                     client.locate();say("Жужик получил команду поворчать. Уборка продолжается.");
                 }
                 return 45;
             default:
-                say(r.cleaning()?"Жужик убирается. Сменю реплики после уборки.":"Автосмена работает. Жду следующую уборку.");
-                return r.cleaning()?40:hour>=8&&hour<22?150:420;
+                say(r.cleaning()?"Вижу уборку. Сменю реплики после возвращения.":r.onBase()?"Жду уборку или возврат по команде.":"Жду уборку или движение к базе.");
+                return cadence(r.cleaning()?35:r.n(3)==2?12:hour>=8&&hour<22?55:150);
         }
     }
     private void loop(String action){
@@ -294,19 +338,19 @@ public class Control extends Service {
             }
             return START_STICKY;
         }
-        running=true;cancel=false;busy=!"resume".equals(action);
+        live=this;running=true;cancel=false;busy=!"resume".equals(action);
         foreground=foregroundAction(action);
         if(foreground)startForeground(Notices.SERVICE_ID,notices.service(!"manual".equals(action)||auto()));
         listener=new ConnectivityManager.NetworkCallback(){
             @Override public void onAvailable(Network n){
-                if(auto()&&!writing&&!busy&&failures>0)commands.offer("resume");
+                if(auto()&&!cancel&&!writing&&!busy&&(failures>0||!prefs.getBoolean("localReady",true)))commands.offer("resume");
             }
         };
         try{getSystemService(ConnectivityManager.class).registerNetworkCallback(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),listener);}
         catch(RuntimeException ignored){listener=null;}
         primaryListener=new ConnectivityManager.NetworkCallback(){
             @Override public void onAvailable(Network n){
-                if(auto()&&!writing&&!busy&&failures>0)commands.offer("resume");
+                if(auto()&&!cancel&&!writing&&!busy&&(failures>0||!prefs.getBoolean("localReady",true)))commands.offer("resume");
             }
         };
         try{getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(primaryListener);}
@@ -317,6 +361,7 @@ public class Control extends Service {
     @Override public void onDestroy(){
         if(listener!=null)try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(listener);}catch(RuntimeException ignored){}
         if(primaryListener!=null)try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(primaryListener);}catch(RuntimeException ignored){}
+        if(live==this)live=null;
         work.shutdown();super.onDestroy();
     }
 }

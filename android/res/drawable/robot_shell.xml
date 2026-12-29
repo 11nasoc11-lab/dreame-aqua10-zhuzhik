@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- ConsoleArt at rest. Keep the face and lidar inside the 66 dp safe circle. -->
+    <group android:translateX="54" android:translateY="54" android:rotation="-9"
+        android:scaleX="0.54" android:scaleY="0.54">
+        <path android:fillColor="#54000000" android:pathData="M-58,16a58,41 0,1 0,116 0a58,41 0,1 0,-116 0"/>
+        <path android:pathData="M-58,-3V10a58,43 0,0 0,116 0V-3Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="-58" android:endX="58" android:startY="0" android:endY="0">
+                    <item android:offset="0" android:color="#252D30"/>
+                    <item android:offset="0.16" android:color="#647073"/>
+                    <item android:offset="0.55" android:color="#313A3D"/>
+                    <item android:offset="1" android:color="#101618"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#090E10" android:pathData="M-25,35H25V44Q25,52 17,52H-17Q-25,52 -25,44Z"/>
+        <path android:strokeColor="#ABD2CA" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M-10,46H10"/>
+        <path android:fillColor="#101719" android:pathData="M-58,-2a58,43 0,1 0,116 0a58,43 0,1 0,-116 0"/>
+        <path android:strokeWidth="1.6" android:strokeColor="#F4F7F1" android:pathData="M-56.5,-4a56.5,42 0,1 0,113 0a56.5,42 0,1 0,-113 0">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="-54" android:startY="-29" android:endX="51" android:endY="31"
+                    android:startColor="#FFFFF6" android:centerColor="#C4CECD" android:endColor="#718083"/>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#82737F7E" android:strokeWidth="1.1" android:pathData="M-52,-4a52,38 0,1 0,104 0a52,38 0,1 0,-104 0"/>
+        <!-- Raised rangefinder -->
+        <path android:fillColor="#60070E12" android:pathData="M-22,-24a22,13 0,1 0,44 0a22,13 0,1 0,-44 0"/>
+        <path android:fillColor="#354043" android:pathData="M-19,-36V-25a19,10 0,0 0,38 0V-36Z"/>
+        <path android:fillColor="#ED913B" android:pathData="M-19,-38V-35a19,11 0,0 0,38 0V-38Z"/>
+        <path android:fillColor="#FFB45D" android:strokeColor="#FFDA9A" android:strokeWidth="3" android:pathData="M-17.5,-38a17.5,10 0,1 0,35 0a17.5,10 0,1 0,-35 0"/>
+        <!-- Visor and amber LEDs -->
+        <path android:fillColor="#E1EBE7" android:pathData="M-24,-10h48a17,17 0,0 1,0 34h-48a17,17 0,0 1,0 -34Z"/>
+        <path android:fillColor="#0E1416" android:strokeWidth="2.4" android:strokeColor="#465155" android:pathData="M-24,-11h48a16,16 0,0 1,0 32h-48a16,16 0,0 1,0 -32Z"/>
+        <path android:strokeColor="#38FF921C" android:strokeLineCap="round" android:strokeWidth="14" android:pathData="M-22.8,2.4L-9,7.6M9,7.6L22.8,2.4"/>
+        <path android:strokeColor="#FFB65E" android:strokeLineCap="round" android:strokeWidth="9" android:pathData="M-22.8,2.4L-9,7.6M9,7.6L22.8,2.4"/>
+    </group>
+</vector>

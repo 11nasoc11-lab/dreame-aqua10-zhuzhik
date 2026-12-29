@@ -1,11 +1,16 @@
 <resources>
-    <style name="Theme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#F5F5EF</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:statusBarColor">#F5F5EF</item>
-        <item name="android:navigationBarColor">#F5F5EF</item>
-        <item name="android:colorAccent">#12634F</item>
+    <style name="Theme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101314</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:statusBarColor">#101314</item>
+        <item name="android:navigationBarColor">#191D1F</item>
+        <item name="android:colorAccent">#FFB765</item>
         <item name="android:fontFamily">sans</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
+    </style>
+    <style name="Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#FFB765</item>
+        <item name="android:colorBackground">#202527</item>
     </style>
 </resources>
